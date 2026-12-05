@@ -110,6 +110,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         AU_SUBTYPE "Twrl"
         AU_MANUFACTURER "Enke"
         DEVELOPMENT_TEAM "${TWIRL_IOS_TEAM}"
+        ICON_ASSET_CATALOG "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets"   # twirl.svg (music-suite docs/assets/icons), full-bleed
         EXTRA_INFO_PLIST_ENTRIES
             "<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict><key>UISceneConfigurationName</key><string>Default Configuration</string><key>UISceneDelegateClassName</key><string>TwirlSceneDelegate</string></dict></array></dict></dict>")
 endif()
