@@ -81,10 +81,16 @@ struct TwirlPage::Impl {
 
         WKWebViewConfiguration* const config = [WKWebViewConfiguration new];
         // What DPF's web view UIs give a page: setState and sendNote, as messages.
-        NSString* const bridgeJS = [NSString stringWithUTF8String:(std::string()
+        std::string js = std::string()
             + "window.setState = function(key, value){ webkit.messageHandlers.twirl.postMessage('setstate ' + key + ' ' + value) };"
-            + "window.sendNote = function(channel, note, velocity){ webkit.messageHandlers.twirl.postMessage('sendnote ' + channel + ' ' + note + ' ' + velocity) };"
-            + initialJS).c_str()];
+            + "window.sendNote = function(channel, note, velocity){ webkit.messageHandlers.twirl.postMessage('sendnote ' + channel + ' ' + note + ' ' + velocity) };";
+#if TARGET_OS_IPHONE && defined(TWIRL_APP_BUNDLE_ID)
+        // In Twirl's own iPad app (not in AUM and the like), no host clock to
+        // follow: the page starts on its own (setHostSync, apps/twirl).
+        if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@TWIRL_APP_BUNDLE_ID])
+            js += "window.__twirlStandalone = true;";
+#endif
+        NSString* const bridgeJS = [NSString stringWithUTF8String:(js + initialJS).c_str()];
         [config.userContentController addScriptMessageHandler:bridge name:@"twirl"];
         [config.userContentController addUserScript:[[WKUserScript alloc] initWithSource:bridgeJS
                                                                            injectionTime:WKUserScriptInjectionTimeAtDocumentStart

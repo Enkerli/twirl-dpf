@@ -65,7 +65,8 @@ target_compile_definitions(twirl-impl PRIVATE TWIRL_APPLE=1 DISTRHO_PLUGIN_TARGE
 # DPF's entry, renamed: TwirlGlue.cpp wraps it, and TwirlEntry.cpp is the one exported.
 set_source_files_properties("${DPF}/distrho/DistrhoPluginMain.cpp" PROPERTIES
     COMPILE_DEFINITIONS "clap_entry=twirl_dpf_clap_entry")
-set_source_files_properties("${TWIRL_SRC}/TwirlPageApple.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties("${TWIRL_SRC}/TwirlPageApple.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
+    COMPILE_DEFINITIONS "TWIRL_APP_BUNDLE_ID=\"com.enkerli.twirl\"")   # the iPad app's (below)
 target_link_libraries(twirl-impl PUBLIC clap clap-wrapper-extensions "-framework Foundation" "-framework WebKit")
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_libraries(twirl-impl PUBLIC "-framework UIKit")
