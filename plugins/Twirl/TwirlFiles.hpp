@@ -37,10 +37,18 @@ public:
     {
         const char* const xdg = std::getenv("XDG_DATA_HOME");
         const char* const home = std::getenv("HOME");
+#ifdef __APPLE__
+        // ~/Library/Application Support/Twirl (on the iPad, inside the
+        // extension's own container: HOME is that container there).
+        (void)xdg;
+        if (home != nullptr)
+            fDir = std::string(home) + "/Library/Application Support/Twirl";
+#else
         if (xdg != nullptr && *xdg == '/')
             fDir = std::string(xdg) + "/twirl";
         else if (home != nullptr)
             fDir = std::string(home) + "/.local/share/twirl";
+#endif
     }
 
     /** For the page's initial JavaScript: every file, and where they are. */
@@ -151,8 +159,13 @@ private:
         struct stat st;
         if (::stat(full.c_str(), &st) != 0)
             return std::string();
+#ifdef __APPLE__
+        const struct timespec& mtime = st.st_mtimespec;
+#else
+        const struct timespec& mtime = st.st_mtim;
+#endif
         char s[64];
-        std::snprintf(s, sizeof(s), "%lld.%09ld/%lld", static_cast<long long>(st.st_mtim.tv_sec), st.st_mtim.tv_nsec,
+        std::snprintf(s, sizeof(s), "%lld.%09ld/%lld", static_cast<long long>(mtime.tv_sec), mtime.tv_nsec,
                       static_cast<long long>(st.st_size));
         return s;
     }

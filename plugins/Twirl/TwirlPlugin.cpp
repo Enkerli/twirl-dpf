@@ -166,6 +166,9 @@ public:
         std::memset(fSounding, 0, sizeof(fSounding));
         for (uint32_t i = 0; i < twirl::kParamCount; ++i)
             fParams[i].store(twirl::kParams[i].def);
+#ifdef TWIRL_APPLE
+        twirlLastCreated() = this;
+#endif
     }
 
     ~TwirlPlugin() override

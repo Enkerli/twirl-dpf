@@ -22,4 +22,15 @@ public:
     virtual float uiParamValue(uint32_t index) = 0;
 };
 
+#ifdef TWIRL_APPLE
+// The plugin made last on this thread: DPF constructs it inside the CLAP
+// factory's create_plugin, which the Apple entry (apple/TwirlEntry.cpp) wraps,
+// to find the plugin behind each CLAP instance.
+inline TwirlPageAccess*& twirlLastCreated()
+{
+    static thread_local TwirlPageAccess* last = nullptr;
+    return last;
+}
+#endif
+
 #endif // TWIRL_SHARED_HPP_INCLUDED

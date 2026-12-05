@@ -17,6 +17,11 @@
 #ifndef TWIRL_PAGE_HPP_INCLUDED
 #define TWIRL_PAGE_HPP_INCLUDED
 
+#ifdef __APPLE__
+// WKWebView, the same class (TwirlPageApple.hpp, .mm).
+#include "TwirlPageApple.hpp"
+#else
+
 #include "DistrhoUtils.hpp"
 #include "extra/String.hpp"
 
@@ -258,5 +263,7 @@ private:
 };
 
 END_NAMESPACE_DISTRHO
+
+#endif // __APPLE__
 
 #endif // TWIRL_PAGE_HPP_INCLUDED
