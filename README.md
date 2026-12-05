@@ -52,6 +52,27 @@ DPF's web view uses Qt WebEngine where it finds it (Qt 5, then 6), else
 WebKitGTK. It runs in its own process over X11 (XWayland is fine; for
 `jalv.gtk3`, set `GDK_BACKEND=x11`).
 
+## Build (macOS and iPad)
+
+On Apple platforms DPF makes the CLAP (sound, parameters, state, MIDI)
+without its UI, `apple/` adds a window showing Twirl's page in a WKWebView,
+and [clap-wrapper](https://github.com/free-audio/clap-wrapper) makes the
+formats: **CLAP, VST3 and AUv2** on macOS, and on the iPad **an app that holds
+Twirl's AUv3**. It needs Xcode and CMake 3.21+; clap-wrapper comes from a
+checkout beside this one, else is fetched.
+
+```sh
+apple/build.sh                       # macOS, installed in ~/Library/Audio/Plug-Ins
+IOS_TEAM=XXXXXXXXXX IPAD="My iPad" apple/build.sh --ios   # signed, installed on the iPad
+```
+
+`--no-install` builds only. On Apple platforms Twirl's files are in
+`~/Library/Application Support/Twirl` (on the iPad, the app's own). In
+[music-suite](https://github.com/Enkerli/music-suite)'s setup,
+enkerli-juce's `suite-build twirl [--ipad]` runs this. Still to do there:
+the page's controls don't yet tell the host of parameter changes, and
+whether the page keeps time with its window closed on the iPad is untested.
+
 ## The page belongs to the plugin, not to its window
 
 DPF's web view normally lives in the UI: close the window and the page goes,
