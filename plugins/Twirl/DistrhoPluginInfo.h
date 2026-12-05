@@ -15,7 +15,15 @@
 #define DISTRHO_PLUGIN_BRAND_ID  Enkr
 #define DISTRHO_PLUGIN_UNIQUE_ID Twrl
 
+// On Apple platforms (apple/: clap-wrapper's CLAP, VST3, AUv2 and AUv3, the
+// iPad's included), the window is the wrapper's: apple/TwirlEntry.cpp adds the
+// CLAP GUI to DPF's CLAP and shows the page (TwirlPageApple.mm) in it. DPF's
+// own UI isn't built there.
+#ifdef TWIRL_APPLE
+#define DISTRHO_PLUGIN_HAS_UI           0
+#else
 #define DISTRHO_PLUGIN_HAS_UI           1
+#endif
 #define DISTRHO_PLUGIN_IS_RT_SAFE       1
 #define DISTRHO_PLUGIN_NUM_INPUTS       0
 #define DISTRHO_PLUGIN_NUM_OUTPUTS      2
@@ -33,9 +41,11 @@
 // window, through direct access. DPF's web view functions, without its web
 // view UI.
 #define DISTRHO_PLUGIN_WANT_DIRECT_ACCESS 1
+#ifndef TWIRL_APPLE
 #define DISTRHO_UI_WEB_VIEW             1
 #define DISTRHO_UI_USE_WEB_VIEW         0
 #define DISTRHO_UI_USER_RESIZABLE       1
+#endif
 
 #define DISTRHO_PLUGIN_LV2_CATEGORY    "lv2:InstrumentPlugin"
 #define DISTRHO_PLUGIN_VST3_CATEGORIES "Instrument|Generator|Stereo"
