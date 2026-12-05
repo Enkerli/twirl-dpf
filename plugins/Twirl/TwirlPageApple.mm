@@ -59,6 +59,32 @@ void onMainNow(void (^block)(void))
 }
 @end
 
+std::string twirlAppGroupDir()
+{
+#if TARGET_OS_IPHONE && defined(TWIRL_APP_GROUP)
+    static const std::string dir = [] {
+        NSFileManager* const fm = NSFileManager.defaultManager;
+        NSURL* const group = [fm containerURLForSecurityApplicationGroupIdentifier:@TWIRL_APP_GROUP];
+        if (group == nil)
+            return std::string();
+        NSString* const shared = [group.path stringByAppendingPathComponent:@"Library/Application Support/Twirl"];
+        // The first time: bring along what this app or AUv3 kept on its own
+        // (before 2026-12-05, each had its own folder).
+        NSString* const own = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Twirl"];
+        if (! [fm fileExistsAtPath:shared])
+        {
+            [fm createDirectoryAtPath:[shared stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:nil];
+            if (! [fm fileExistsAtPath:own] || ! [fm copyItemAtPath:own toPath:shared error:nil])
+                [fm createDirectoryAtPath:shared withIntermediateDirectories:YES attributes:nil error:nil];
+        }
+        return std::string(shared.fileSystemRepresentation);
+    }();
+    return dir;
+#else
+    return std::string();
+#endif
+}
+
 START_NAMESPACE_DISTRHO
 
 struct TwirlPage::Impl {

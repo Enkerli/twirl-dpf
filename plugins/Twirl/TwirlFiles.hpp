@@ -28,6 +28,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef __APPLE__
+/** Twirl's folder in the iPad's App Group, or "" (macOS, or no group). TwirlPageApple.mm. */
+std::string twirlAppGroupDir();
+#endif
+
 namespace twirl {
 
 class Files
@@ -38,10 +43,12 @@ public:
         const char* const xdg = std::getenv("XDG_DATA_HOME");
         const char* const home = std::getenv("HOME");
 #ifdef __APPLE__
-        // ~/Library/Application Support/Twirl (on the iPad, inside the
-        // extension's own container: HOME is that container there).
+        // ~/Library/Application Support/Twirl; on the iPad, the same folder in
+        // the App Group the app and its AUv3 share (twirlAppGroupDir), else
+        // in this one's own container (HOME is that container there).
         (void)xdg;
-        if (home != nullptr)
+        fDir = twirlAppGroupDir();
+        if (fDir.empty() && home != nullptr)
             fDir = std::string(home) + "/Library/Application Support/Twirl";
 #else
         if (xdg != nullptr && *xdg == '/')

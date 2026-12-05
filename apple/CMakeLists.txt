@@ -66,7 +66,7 @@ target_compile_definitions(twirl-impl PRIVATE TWIRL_APPLE=1 DISTRHO_PLUGIN_TARGE
 set_source_files_properties("${DPF}/distrho/DistrhoPluginMain.cpp" PROPERTIES
     COMPILE_DEFINITIONS "clap_entry=twirl_dpf_clap_entry")
 set_source_files_properties("${TWIRL_SRC}/TwirlPageApple.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
-    COMPILE_DEFINITIONS "TWIRL_APP_BUNDLE_ID=\"com.enkerli.twirl\"")   # the iPad app's (below)
+    COMPILE_DEFINITIONS "TWIRL_APP_BUNDLE_ID=\"com.enkerli.twirl\";TWIRL_APP_GROUP=\"group.com.enkerli.twirl\"")   # the iPad app's (below)
 target_link_libraries(twirl-impl PUBLIC clap clap-wrapper-extensions "-framework Foundation" "-framework WebKit")
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_libraries(twirl-impl PUBLIC "-framework UIKit")
@@ -113,4 +113,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         ICON_ASSET_CATALOG "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets"   # twirl.svg (music-suite docs/assets/icons), full-bleed
         EXTRA_INFO_PLIST_ENTRIES
             "<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict><key>UISceneConfigurationName</key><string>Default Configuration</string><key>UISceneDelegateClassName</key><string>TwirlSceneDelegate</string></dict></array></dict></dict>")
+    # The app and its AUv3 share Twirl's files in an App Group (TwirlFiles.hpp).
+    foreach(t twirl_ios_host twirl_auv3)
+        set_target_properties(${t} PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/Twirl-iOS.entitlements")
+    endforeach()
 endif()
