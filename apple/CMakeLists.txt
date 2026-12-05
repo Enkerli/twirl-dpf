@@ -96,7 +96,8 @@ make_clapfirst_plugins(
 # ── The iPad's app: holds the AUv3, and is a standalone Twirl ───────────────
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     add_executable(twirl_ios_host)
-    target_sources(twirl_ios_host PRIVATE TwirlEntry.cpp)
+    # TwirlSceneDelegate.m: iPadOS 27 stops apps without a scene at launch.
+    target_sources(twirl_ios_host PRIVATE TwirlEntry.cpp TwirlSceneDelegate.m)
     target_link_libraries(twirl_ios_host PRIVATE twirl-impl)
     target_add_auv3_standalone_ios_wrapper(
         TARGET twirl_ios_host
@@ -107,5 +108,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         AU_TYPE "aumu"
         AU_SUBTYPE "Twrl"
         AU_MANUFACTURER "Enke"
-        DEVELOPMENT_TEAM "${TWIRL_IOS_TEAM}")
+        DEVELOPMENT_TEAM "${TWIRL_IOS_TEAM}"
+        EXTRA_INFO_PLIST_ENTRIES
+            "<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict><key>UISceneConfigurationName</key><string>Default Configuration</string><key>UISceneDelegateClassName</key><string>TwirlSceneDelegate</string></dict></array></dict></dict>")
 endif()
