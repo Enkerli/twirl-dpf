@@ -19,7 +19,7 @@ else()
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "macOS version")
 endif()
 
-project(Twirl VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
+project(Twirl VERSION 0.1.1 LANGUAGES C CXX OBJC OBJCXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -113,6 +113,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         ICON_ASSET_CATALOG "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets"   # twirl.svg (music-suite docs/assets/icons), full-bleed
         EXTRA_INFO_PLIST_ENTRIES
             "<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict><key>UISceneConfigurationName</key><string>Default Configuration</string><key>UISceneDelegateClassName</key><string>TwirlSceneDelegate</string></dict></array></dict></dict>")
+    # The AUv3 shows Twirl's icon too (in AUM and other hosts), as the app does.
+    target_sources(twirl_auv3 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets")
+    set_target_properties(twirl_auv3 PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
     # The app and its AUv3 share Twirl's files in an App Group (TwirlFiles.hpp).
     foreach(t twirl_ios_host twirl_auv3)
         set_target_properties(${t} PROPERTIES
