@@ -1,0 +1,54 @@
+# Twirl on DPF, checked the way music-suite checks Consort (consort-dpf.yml).
+# Linux: DPF's JACK, LV2, CLAP and VST3, then the engine's offline render test
+# (make test). macOS: apple/build.sh (CLAP, VST3, AUv2 through clap-wrapper),
+# built only, and the same render test. Twirl's page comes from music-suite.
+name: build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libx11-dev libxext-dev \
+            libxrandr-dev libxcursor-dev libdbus-1-dev libjack-jackd2-dev libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Build
+        run: make -j4
+      - name: Test
+        run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twirl-linux
+          path: bin/
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Twirl's page (music-suite)
+        uses: actions/checkout@v4
+        with:
+          repository: Enkerli/music-suite
+          path: music-suite
+          sparse-checkout: apps/twirl
+      - name: Build
+        env:
+          MUSIC_SUITE: ${{ github.workspace }}/music-suite
+        run: |
+          make patch
+          apple/build.sh --no-install
+      - name: Build logs
+        if: failure()
+        run: tail -n 80 build-mac/configure.log build-mac/build.log || true
+      - name: Test
+        run: make test
