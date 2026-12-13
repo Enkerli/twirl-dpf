@@ -18,7 +18,7 @@ its controls are **host parameters**, automatable (below), among them a
 level and a mute for each of four groups of loops.
 
 Twirl's page isn't forked: `make` copies `apps/twirl/index.html` from a
-music-suite checkout beside this one (or `MUSIC_SUITE=…`), else downloads it
+mtilt-suite checkout beside this one (or `MTILT_SUITE=…`), else downloads it
 from mtilt-suite's `main`.
 
 ## Build (Linux)
