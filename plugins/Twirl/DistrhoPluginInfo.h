@@ -16,7 +16,7 @@
 #define DISTRHO_PLUGIN_UNIQUE_ID Twrl
 
 // On Apple platforms (apple/: clap-wrapper's CLAP, VST3, AUv2 and AUv3, the
-// iPad's included), the window is the wrapper's: apple/TwirlEntry.cpp adds the
+// iPad's included), the window is the wrapper's: the CLAP entry (enkerli-dpf) adds the
 // CLAP GUI to DPF's CLAP and shows the page (TwirlPageApple.mm) in it. DPF's
 // own UI isn't built there.
 #ifdef TWIRL_APPLE

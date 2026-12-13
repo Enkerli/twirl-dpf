@@ -2,3 +2,6 @@
 	path = dpf
 	url = https://github.com/DISTRHO/DPF
 	branch = develop
+[submodule "enkerli-dpf"]
+	path = enkerli-dpf
+	url = https://github.com/Enkerli/enkerli-dpf

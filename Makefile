@@ -12,12 +12,14 @@ TWIRL_URL   ?= https://raw.githubusercontent.com/Enkerli/music-suite/main/apps/t
 
 all: patch dgl page plugins gen
 
-# DPF develop, with the fixes in patches/ (until they're upstream).
+# DPF develop, with the suite's DPF fixes (enkerli-dpf/patches, until they're
+# upstream). enkerli-dpf is a submodule (Enkerli/enkerli-dpf), shared with
+# Consort and GloriArp in music-suite.
+ENKERLI_DPF = enkerli-dpf
+
 patch:
-	@for p in patches/*.patch; do \
-	  if git -C dpf apply --reverse --check ../$$p 2>/dev/null; then :; \
-	  else echo "applying $$p"; git -C dpf apply ../$$p; fi; \
-	done
+	@[ -x $(ENKERLI_DPF)/patch-dpf.sh ] || git submodule update --init $(ENKERLI_DPF)
+	@$(ENKERLI_DPF)/patch-dpf.sh dpf
 
 dgl:
 	$(MAKE) -C dpf/dgl USE_WEB_VIEW=true

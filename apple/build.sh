@@ -26,6 +26,11 @@ SUITE=()
 [ -n "${MUSIC_SUITE:-}" ] && SUITE=(-DMUSIC_SUITE="$MUSIC_SUITE")
 die() { echo "FAIL: $*" >&2; exit 1; }
 
+# DPF and enkerli-dpf (the shared glue) are submodules, with DPF patched.
+[ -f "$ROOT/dpf/distrho/DistrhoPluginMain.cpp" ] || git -C "$ROOT" submodule update --init --recursive dpf
+[ -f "$ROOT/enkerli-dpf/apple/EnkerliDpf.cmake" ] || git -C "$ROOT" submodule update --init enkerli-dpf
+"$ROOT/enkerli-dpf/patch-dpf.sh" "$ROOT/dpf"
+
 if [ $IOS = 0 ]; then
   B="$ROOT/build-mac"; mkdir -p "$B"
   echo "== Twirl for macOS"

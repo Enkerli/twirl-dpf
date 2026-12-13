@@ -1,7 +1,9 @@
 # Twirl on DPF, checked the way music-suite checks Consort (consort-dpf.yml).
 # Linux: DPF's JACK, LV2, CLAP and VST3, then the engine's offline render test
 # (make test). macOS: apple/build.sh (CLAP, VST3, AUv2 through clap-wrapper),
-# built only, and the same render test. Twirl's page comes from music-suite.
+# built only, and the same render test. iPadOS: the app with its AUv3, for the
+# simulator, unsigned. Twirl's page comes from music-suite; the shared glue
+# and DPF patches from the enkerli-dpf submodule.
 name: build
 on:
   push:
@@ -73,3 +75,38 @@ jobs:
           name: twirl-macos
           retention-days: 14
           path: mac-bundles/*.zip
+
+  ipados:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Twirl's page (music-suite)
+        uses: actions/checkout@v4
+        with:
+          repository: Enkerli/music-suite
+          path: music-suite
+          sparse-checkout: apps/twirl
+      - name: Build (simulator, unsigned)
+        run: |
+          make patch
+          cmake -S apple -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DMUSIC_SUITE="$GITHUB_WORKSPACE/music-suite"
+          xcodebuild -project build-ios/Twirl.xcodeproj -target twirl_ios_host -configuration Release \
+                     -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+                     -quiet
+      - name: Check the app holds its AUv3, and names its scene
+        run: |
+          APP=build-ios/Release-iphonesimulator/Twirl.app
+          test -d "$APP/PlugIns/Twirl.appex"
+          plutil -p "$APP/PlugIns/Twirl.appex/Info.plist" | grep -E '"(type|subtype|manufacturer)"'
+          plutil -p "$APP/Info.plist" | grep '"UISceneDelegateClassName" => "TwirlSceneDelegate"'
+
+  glue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: The shared glue, and Twirl's settings for it
+        run: make -C enkerli-dpf/tests TWIRL=../..
