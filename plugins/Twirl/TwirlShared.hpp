@@ -24,7 +24,7 @@ public:
 
 #ifdef TWIRL_APPLE
 // The plugin made last on this thread: DPF constructs it inside the CLAP
-// factory's create_plugin, which the Apple entry (apple/TwirlEntry.cpp) wraps,
+// factory's create_plugin, which the Apple glue (apple/TwirlGlue.cpp, on enkerli-dpf) wraps,
 // to find the plugin behind each CLAP instance.
 inline TwirlPageAccess*& twirlLastCreated()
 {

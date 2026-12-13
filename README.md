@@ -33,7 +33,9 @@ make install    # into ~/.lv2, ~/.clap, ~/.vst3
 pw-jack bin/twirl   # the standalone (pw-jack with PipeWire)
 ```
 
-`make` applies `patches/` to DPF first (fixes not yet upstream):
+`make` applies the suite's DPF patches first (fixes not yet upstream). They
+are in [enkerli-dpf](https://github.com/Enkerli/enkerli-dpf) (the `enkerli-dpf`
+submodule), with the Apple glue that Twirl shares with Consort and GloriArp:
 - `0001`: on Linux, Bitwig gives a CLAP the path of its binary, and DPF
   looked for `resources/` one folder too deep.
 - `0002`: closing the view, the web view's child process called into Qt from
@@ -59,7 +61,11 @@ without its UI, `apple/` adds a window showing Twirl's page in a WKWebView,
 and [clap-wrapper](https://github.com/free-audio/clap-wrapper) makes the
 formats: **CLAP, VST3 and AUv2** on macOS, and on the iPad **an app that holds
 Twirl's AUv3**. It needs Xcode and CMake 3.21+; clap-wrapper comes from a
-checkout beside this one, else is fetched.
+checkout beside this one, else is fetched. The glue between DPF's CLAP and the
+window (`apple/TwirlGlue.cpp` says Twirl's page and size), the CLAP entry, the
+iPad app's scene delegate and the page embedding are
+[enkerli-dpf](https://github.com/Enkerli/enkerli-dpf)'s, the same copy Consort
+and GloriArp build on.
 
 ```sh
 apple/build.sh                       # macOS, installed in ~/Library/Audio/Plug-Ins
