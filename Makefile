@@ -2,13 +2,14 @@
 # Twirl as a DPF plugin. `make` builds everything into bin/; `make install`
 # copies the LV2, CLAP and VST3 into ~/.lv2, ~/.clap and ~/.vst3.
 #
-# Twirl's page is copied, not forked: from a music-suite checkout beside this
-# one (MUSIC_SUITE=…/music-suite to point elsewhere), else from GitHub's main.
+# Twirl's page is copied, not forked: from the suite's checkout beside this
+# one, named mtilt-suite or music-suite (MTILT_SUITE=… to point elsewhere), else
+# from GitHub's main.
 
 include dpf/Makefile.base.mk
 
-MUSIC_SUITE ?= ../music-suite
-TWIRL_URL   ?= https://raw.githubusercontent.com/Enkerli/music-suite/main/apps/twirl/index.html
+MUSIC_SUITE ?= $(or $(MTILT_SUITE),$(if $(wildcard ../mtilt-suite/apps/twirl/index.html),../mtilt-suite,../music-suite))
+TWIRL_URL   ?= https://raw.githubusercontent.com/Enkerli/mtilt-suite/main/apps/twirl/index.html
 
 all: patch dgl page plugins gen
 

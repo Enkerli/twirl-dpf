@@ -40,7 +40,7 @@ jobs:
       - name: Twirl's page (music-suite)
         uses: actions/checkout@v4
         with:
-          repository: Enkerli/music-suite
+          repository: Enkerli/mtilt-suite
           path: music-suite
           sparse-checkout: apps/twirl
       - name: Build
@@ -85,7 +85,7 @@ jobs:
       - name: Twirl's page (music-suite)
         uses: actions/checkout@v4
         with:
-          repository: Enkerli/music-suite
+          repository: Enkerli/mtilt-suite
           path: music-suite
           sparse-checkout: apps/twirl
       - name: Build (simulator, unsigned)

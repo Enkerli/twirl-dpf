@@ -50,10 +50,19 @@ else()
 endif()
 
 # ── The page, built in ───────────────────────────────────────────────────────
-set(MUSIC_SUITE "${TWIRL_ROOT}/../music-suite" CACHE PATH "music-suite checkout (for apps/twirl/index.html)")
+# The suite checkout: $MTILT_SUITE, else a sibling mtilt-suite (the repo's name
+# since its rename), else a sibling music-suite. -DMUSIC_SUITE= still overrides.
+if(NOT "$ENV{MTILT_SUITE}" STREQUAL "")
+    set(_suite_default "$ENV{MTILT_SUITE}")
+elseif(EXISTS "${TWIRL_ROOT}/../mtilt-suite/apps/twirl/index.html")
+    set(_suite_default "${TWIRL_ROOT}/../mtilt-suite")
+else()
+    set(_suite_default "${TWIRL_ROOT}/../music-suite")
+endif()
+set(MUSIC_SUITE "${_suite_default}" CACHE PATH "MTILT Suite checkout (for apps/twirl/index.html)")
 set(TWIRL_PAGE "${MUSIC_SUITE}/apps/twirl/index.html")
 if(NOT EXISTS "${TWIRL_PAGE}")
-    message(FATAL_ERROR "Twirl's page not found at ${TWIRL_PAGE}: set MUSIC_SUITE")
+    message(FATAL_ERROR "Twirl's page not found at ${TWIRL_PAGE}: set MTILT_SUITE (or -DMUSIC_SUITE=)")
 endif()
 enkerli_dpf_embed_page(twirl "${TWIRL_PAGE}" TWIRL_PAGE_C)   # twirl_page_html[]
 enkerli_dpf_entry_source(twirl TWIRL_ENTRY)                  # exports clap_entry
