@@ -44,9 +44,6 @@ jobs:
       - name: Build
         env:
           MUSIC_SUITE: ${{ github.workspace }}/music-suite
-          # Universal (Apple Silicon and Intel); CMake reads this when it
-          # first configures build-mac.
-          CMAKE_OSX_ARCHITECTURES: arm64;x86_64
         run: |
           make patch
           apple/build.sh --no-install
@@ -65,11 +62,7 @@ jobs:
           find build-mac -maxdepth 2 -not -path '*/CMakeFiles/*' \
             \( -name '*.component' -o -name '*.vst3' -o -name '*.clap' \) -prune -print |
             while IFS= read -r b; do
-              exe="$(find "$b/Contents/MacOS" -maxdepth 1 -type f 2>/dev/null | head -n 1 || true)"
-              archs="$( [ -n "$exe" ] && lipo -archs "$exe" 2>/dev/null || echo unknown)"
-              echo "== $b ($archs)"
-              case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;;
-                *) echo "::warning::$(basename "$b") is not universal ($archs)";; esac
+              echo "== $b"
               ditto -c -k --keepParent "$b" "mac-bundles/$(basename "$b").zip"
             done
           ls -l mac-bundles
