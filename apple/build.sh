@@ -8,7 +8,8 @@
 # For --ios: IOS_TEAM (or TWIRL_IOS_TEAM), the Apple team that signs it, and
 # IPAD, the iPad's name or UDID (xcrun devicectl list devices); without IPAD,
 # or with --no-install, the app is built only (build-ios/Release-iphoneos).
-# MUSIC_SUITE: the music-suite checkout with apps/twirl (default: beside this one).
+# MTILT_SUITE (or MUSIC_SUITE): the suite checkout with apps/twirl (default: a
+# sibling named mtilt-suite, else music-suite).
 # enkerli-juce's tools/suite-build runs this for `twirl`.
 set -euo pipefail
 
@@ -23,7 +24,8 @@ for a in "$@"; do
   esac
 done
 SUITE=()
-[ -n "${MUSIC_SUITE:-}" ] && SUITE=(-DMUSIC_SUITE="$MUSIC_SUITE")
+SUITE_DIR="${MTILT_SUITE:-${MUSIC_SUITE:-}}"
+[ -n "$SUITE_DIR" ] && SUITE=(-DMUSIC_SUITE="$SUITE_DIR")
 die() { echo "FAIL: $*" >&2; exit 1; }
 
 # DPF and enkerli-dpf (the shared glue) are submodules, with DPF patched.
