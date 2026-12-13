@@ -19,7 +19,7 @@ level and a mute for each of four groups of loops.
 
 Twirl's page isn't forked: `make` copies `apps/twirl/index.html` from a
 music-suite checkout beside this one (or `MUSIC_SUITE=…`), else downloads it
-from music-suite's `main`.
+from mtilt-suite's `main`.
 
 ## Build (Linux)
 
@@ -187,7 +187,7 @@ must take under a quarter of one core (it takes about 11 %). It writes
 `build/render/*.wav` for listening.
 
 **Like the page.** `make build/render_notes` builds a renderer that plays
-notes through the engine dry (`setDelayOn(false)`), note by note; music-suite's
+notes through the engine dry (`setDelayOn(false)`), note by note; mtilt-suite's
 `apps/twirl/tools/compare-engine.mjs` renders the same notes through Twirl's
 page and compares level, brightness and length. All 49 (every pack's five
 voices, the three drums) alike on 2026-10-27.
