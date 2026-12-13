@@ -1,7 +1,7 @@
 # Twirl as a plugin (DPF)
 
-[Twirl](https://enkerli.github.io/music-suite/apps/twirl/), the gesture toy
-from [music-suite](https://github.com/Enkerli/music-suite), as an **LV2,
+[Twirl](https://enkerli.github.io/mtilt-suite/apps/twirl/), the gesture toy
+from the [MTILT Suite](https://github.com/Enkerli/mtilt-suite), as an **LV2,
 CLAP and VST3 plugin and a JACK standalone**, with no JUCE: built on
 [DPF](https://github.com/DISTRHO/DPF) (`develop`) and its web view. You
 draw in Twirl's own page; out of the plugin come **Twirl's sound** (stereo,
@@ -74,7 +74,7 @@ IOS_TEAM=XXXXXXXXXX IPAD="My iPad" apple/build.sh --ios   # signed, installed on
 
 `--no-install` builds only. On Apple platforms Twirl's files are in
 `~/Library/Application Support/Twirl` (on the iPad, the app's own). In
-[music-suite](https://github.com/Enkerli/music-suite)'s setup,
+[mtilt-suite](https://github.com/Enkerli/mtilt-suite)'s setup,
 enkerli-juce's `suite-build twirl [--ipad]` runs this. Still to do there:
 the page's controls don't yet tell the host of parameter changes, and
 whether the page keeps time with its window closed on the iPad is untested.

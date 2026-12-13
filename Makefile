@@ -9,7 +9,7 @@
 include dpf/Makefile.base.mk
 
 MUSIC_SUITE ?= $(or $(MTILT_SUITE),$(if $(wildcard ../mtilt-suite/apps/twirl/index.html),../mtilt-suite,../music-suite))
-TWIRL_URL   ?= https://raw.githubusercontent.com/Enkerli/music-suite/main/apps/twirl/index.html
+TWIRL_URL   ?= https://raw.githubusercontent.com/Enkerli/mtilt-suite/main/apps/twirl/index.html
 
 all: patch dgl page plugins gen
 
