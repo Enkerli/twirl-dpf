@@ -4,6 +4,8 @@
 #
 # Twirl's page is copied, not forked: from a music-suite checkout beside this
 # one (MUSIC_SUITE=…/music-suite to point elsewhere), else from GitHub's main.
+# The DPF fixes (make patch) need that checkout: they are music-suite's
+# plugins/enkerli-dpf/patches, shared with Consort and GloriArp.
 
 include dpf/Makefile.base.mk
 
@@ -12,12 +14,13 @@ TWIRL_URL   ?= https://raw.githubusercontent.com/Enkerli/music-suite/main/apps/t
 
 all: patch dgl page plugins gen
 
-# DPF develop, with the fixes in patches/ (until they're upstream).
+# DPF develop, with the suite's DPF fixes (until they're upstream), which
+# Twirl shares with Consort and GloriArp in music-suite's plugins/enkerli-dpf.
+ENKERLI_DPF = $(MUSIC_SUITE)/plugins/enkerli-dpf
+
 patch:
-	@for p in patches/*.patch; do \
-	  if git -C dpf apply --reverse --check ../$$p 2>/dev/null; then :; \
-	  else echo "applying $$p"; git -C dpf apply ../$$p; fi; \
-	done
+	@test -x "$(ENKERLI_DPF)/patch-dpf.sh" || { echo "enkerli-dpf not found at $(ENKERLI_DPF): set MUSIC_SUITE (a music-suite checkout)"; exit 1; }
+	@"$(ENKERLI_DPF)/patch-dpf.sh" dpf
 
 dgl:
 	$(MAKE) -C dpf/dgl USE_WEB_VIEW=true

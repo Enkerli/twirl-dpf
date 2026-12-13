@@ -27,13 +27,17 @@ from music-suite's `main`.
 sudo apt install build-essential pkg-config libgl1-mesa-dev libx11-dev libxext-dev \
   libxrandr-dev libxcursor-dev libdbus-1-dev libjack-jackd2-dev libgtk-3-dev libwebkit2gtk-4.1-dev
 git clone --recursive https://github.com/Enkerli/twirl-dpf
+git clone https://github.com/Enkerli/music-suite   # beside it: Twirl's page, and enkerli-dpf
 cd twirl-dpf
 make            # bin/: twirl (JACK), twirl.lv2, twirl.clap, twirl.vst3
 make install    # into ~/.lv2, ~/.clap, ~/.vst3
 pw-jack bin/twirl   # the standalone (pw-jack with PipeWire)
 ```
 
-`make` applies `patches/` to DPF first (fixes not yet upstream):
+`make` applies the suite's DPF fixes first (not yet upstream). They live in
+music-suite's [`plugins/enkerli-dpf/patches`](https://github.com/Enkerli/music-suite/tree/main/plugins/enkerli-dpf),
+shared with Consort and GloriArp, so `make` needs that checkout beside this one
+(or `MUSIC_SUITE=…/music-suite`). Each started here, for Twirl:
 - `0001`: on Linux, Bitwig gives a CLAP the path of its binary, and DPF
   looked for `resources/` one folder too deep.
 - `0002`: closing the view, the web view's child process called into Qt from
@@ -55,7 +59,9 @@ WebKitGTK. It runs in its own process over X11 (XWayland is fine; for
 ## Build (macOS and iPad)
 
 On Apple platforms DPF makes the CLAP (sound, parameters, state, MIDI)
-without its UI, `apple/` adds a window showing Twirl's page in a WKWebView,
+without its UI, `apple/` adds a window showing Twirl's page in a WKWebView
+(the glue, CLAP entry and iPad scene delegate are enkerli-dpf's, shared with
+Consort and GloriArp; `apple/TwirlGlue.cpp` only names Twirl's page and size),
 and [clap-wrapper](https://github.com/free-audio/clap-wrapper) makes the
 formats: **CLAP, VST3 and AUv2** on macOS, and on the iPad **an app that holds
 Twirl's AUv3**. It needs Xcode and CMake 3.21+; clap-wrapper comes from a
