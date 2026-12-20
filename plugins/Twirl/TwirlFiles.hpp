@@ -3,7 +3,7 @@
  * looks (the page's level, numbers…). In a browser these live in the page's
  * storage; in the plugin, the web view's storage doesn't last (Qt 6's default
  * profile is off the record) and isn't shared, so they live here instead, in
- * $XDG_DATA_HOME/twirl (~/.local/share/twirl): scenes/Scene 1.json…, presets/<name>.json (named scenes), My
+ * $XDG_DATA_HOME/twirl (~/.local/share/twirl; on Windows %APPDATA%\Twirl): scenes/Scene 1.json…, presets/<name>.json (named scenes), My
  * toys.json, settings/… .json. Plain JSON, the page's own; a scene file pastes
  * into Twirl's Paste a code (in the plugin or a browser).
  *
@@ -26,7 +26,15 @@
 #include <map>
 #include <string>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>   // _mkdir (MinGW also gives dirent.h)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>  // MoveFileExA: rename() doesn't replace a file there
+#else
 #include <unistd.h>
+#endif
 
 #ifdef __APPLE__
 /** Twirl's folder in the iPad's App Group, or "" (macOS, or no group). TwirlPageApple.mm. */
@@ -50,6 +58,17 @@ public:
         fDir = twirlAppGroupDir();
         if (fDir.empty() && home != nullptr)
             fDir = std::string(home) + "/Library/Application Support/Twirl";
+#elif defined(_WIN32)
+        // %APPDATA%\Twirl, with / between folders as everywhere else here
+        // (Windows takes either).
+        (void)xdg; (void)home;
+        if (const char* const appdata = std::getenv("APPDATA"))
+        {
+            fDir = std::string(appdata) + "/Twirl";
+            for (char& c : fDir)
+                if (c == '\\')
+                    c = '/';
+        }
 #else
         if (xdg != nullptr && *xdg == '/')
             fDir = std::string(xdg) + "/twirl";
@@ -102,7 +121,7 @@ public:
             return;
         const size_t len = std::strlen(nl + 1);
         const bool ok = std::fwrite(nl + 1, 1, len, f) == len;
-        if (std::fclose(f) != 0 || ! ok || std::rename(tmp.c_str(), full.c_str()) != 0)
+        if (std::fclose(f) != 0 || ! ok || ! replaceWith(tmp, full))
         {
             std::remove(tmp.c_str());
             return;
@@ -145,19 +164,35 @@ private:
     std::string fDir;
     Stamps fSeen;
 
-    /** A path the page may use (relative, plain characters, .json), or the folder itself. */
+    /** `tmp` renamed to `full`, over it if it's there. */
+    static bool replaceWith(const std::string& tmp, const std::string& full)
+    {
+#ifdef _WIN32
+        return MoveFileExA(tmp.c_str(), full.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+#else
+        return std::rename(tmp.c_str(), full.c_str()) == 0;
+#endif
+    }
+
+    /** A path the page may use (relative, plain characters, .json), or the folder itself
+     *  (on Windows, from its drive: C:/Users/…). */
     static bool safe(const std::string& p, const bool absolute)
     {
         if (p.empty() || p.size() > 400 || p.find("..") != std::string::npos)
             return false;
-        for (size_t i = 0; i < p.size(); ++i)
+#ifdef _WIN32
+        const bool drive = absolute && p.size() > 2 && std::isalpha(static_cast<unsigned char>(p[0])) && p[1] == ':' && p[2] == '/';
+#else
+        const bool drive = false;
+#endif
+        for (size_t i = drive ? 2 : 0; i < p.size(); ++i)
         {
             const char c = p[i];
             if (! (std::isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == '_' || c == '-' || c == '.' || c == '/'))
                 return false;
         }
         if (absolute)
-            return p[0] == '/';
+            return drive || p[0] == '/';
         return p[0] != '/' && p.size() > 5 && p.compare(p.size() - 5, 5, ".json") == 0;
     }
 
@@ -166,7 +201,9 @@ private:
         struct stat st;
         if (::stat(full.c_str(), &st) != 0)
             return std::string();
-#ifdef __APPLE__
+#if defined(_WIN32)
+        struct { long long tv_sec; long tv_nsec; } mtime = { static_cast<long long>(st.st_mtime), 0 };
+#elif defined(__APPLE__)
         const struct timespec& mtime = st.st_mtimespec;
 #else
         const struct timespec& mtime = st.st_mtim;
@@ -181,7 +218,11 @@ private:
     {
         for (size_t i = 1; i <= dir.size(); ++i)
             if (i == dir.size() || dir[i] == '/')
+#ifdef _WIN32
+                ::_mkdir(dir.substr(0, i).c_str());
+#else
                 ::mkdir(dir.substr(0, i).c_str(), 0755);
+#endif
     }
 
     /** Every .json file under the folder (two levels: the folder and its folders). */
