@@ -20,6 +20,9 @@
 #ifdef __APPLE__
 // WKWebView, the same class (TwirlPageApple.hpp, .mm).
 #include "TwirlPageApple.hpp"
+#elif defined(_WIN32)
+// WebView2 and Win32 windows, the same class (TwirlPageWin32.hpp).
+#include "TwirlPageWin32.hpp"
 #else
 
 #include "DistrhoUtils.hpp"
@@ -264,6 +267,6 @@ private:
 
 END_NAMESPACE_DISTRHO
 
-#endif // __APPLE__
+#endif // __APPLE__, _WIN32
 
 #endif // TWIRL_PAGE_HPP_INCLUDED
