@@ -23,7 +23,7 @@ patch:
 	@$(ENKERLI_DPF)/patch-dpf.sh dpf
 
 dgl:
-	$(MAKE) -C dpf/dgl USE_WEB_VIEW=true
+	$(MAKE) -C dpf/dgl stub USE_WEB_VIEW=true
 
 page:
 	@mkdir -p build
