@@ -2,8 +2,11 @@
 # Linux: DPF's JACK, LV2, CLAP and VST3, then the engine's offline render test
 # (make test). macOS: apple/build.sh (CLAP, VST3, AUv2 through clap-wrapper),
 # built only, and the same render test. iPadOS: the app with its AUv3, for the
-# simulator, unsigned. Twirl's page comes from music-suite; the shared glue
-# and DPF patches from the enkerli-dpf submodule.
+# simulator, unsigned. Windows: cross-built on Linux with MinGW (DPF's JACK
+# target as a standalone .exe on the system's audio, VST3 and CLAP, each with
+# Twirl's page in its resources), for enkerli-juce's Windows installers.
+# Twirl's page comes from music-suite; the shared glue and DPF patches from
+# the enkerli-dpf submodule.
 name: build
 on:
   push:
@@ -29,6 +32,51 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: twirl-linux
+          path: bin/
+
+  # MinGW's posix-threads compilers (std::thread), linked statically: the
+  # .exe, .vst3 and .clap load only Windows' own DLLs, so no Visual C++
+  # runtime to install. The page needs the WebView2 Runtime (in Windows 11).
+  windows:
+    runs-on: ubuntu-latest
+    env:
+      CC: x86_64-w64-mingw32-gcc-posix
+      CXX: x86_64-w64-mingw32-g++-posix
+      AR: x86_64-w64-mingw32-ar
+      WINDRES: x86_64-w64-mingw32-windres
+      CROSS_COMPILING: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64-posix
+      - name: Build
+        run: make -j4
+      - name: Check the builds
+        run: |
+          set -euo pipefail
+          test -f bin/twirl.exe
+          test -f bin/resources/index.html
+          test -f bin/twirl.clap/twirl.clap
+          test -f bin/twirl.clap/resources/index.html
+          test -f bin/twirl.vst3/Contents/x86_64-win/twirl.vst3
+          test -f bin/twirl.vst3/Contents/Resources/index.html
+          x86_64-w64-mingw32-objdump -p bin/twirl.clap/twirl.clap | grep -q 'clap_entry'
+          x86_64-w64-mingw32-objdump -p bin/twirl.vst3/Contents/x86_64-win/twirl.vst3 | grep -q 'GetPluginFactory'
+          # Only Windows' own DLLs: nothing from MinGW or Visual C++ to ship.
+          for f in bin/twirl.exe bin/twirl.clap/twirl.clap bin/twirl.vst3/Contents/x86_64-win/twirl.vst3; do
+            echo "== $f"
+            x86_64-w64-mingw32-objdump -p "$f" | awk '/DLL Name/{print "   " $3}' | tee deps.txt
+            if grep -iE 'libstdc|libgcc|libwinpthread|msvcp|vcruntime' deps.txt; then
+              echo "::error::$f needs a runtime DLL"; exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twirl-windows
           path: bin/
 
   macos:

@@ -79,6 +79,26 @@ enkerli-juce's `suite-build twirl [--ipad]` runs this. Still to do there:
 the page's controls don't yet tell the host of parameter changes, and
 whether the page keeps time with its window closed on the iPad is untested.
 
+## Build (Windows)
+
+Cross-built on Linux with MinGW, as CI does (the `windows` job, artifact
+`twirl-windows`): the standalone `twirl.exe` (on the computer's own audio,
+WASAPI) with `resources\` beside it, `twirl.vst3` and `twirl.clap` (a folder
+holding the `.clap` and its `resources\`), each with Twirl's page. Linked
+statically, they load only Windows' own DLLs. The page runs in Microsoft's
+WebView2, which Windows 11 has (on Windows 10, the WebView2 Runtime from
+Microsoft). Scenes, My toys and the look live in `%APPDATA%\Twirl`.
+
+```sh
+sudo apt install g++-mingw-w64-x86-64-posix
+make CC=x86_64-w64-mingw32-gcc-posix CXX=x86_64-w64-mingw32-g++-posix \
+     AR=x86_64-w64-mingw32-ar WINDRES=x86_64-w64-mingw32-windres CROSS_COMPILING=true
+```
+
+No LV2 on Windows (its description is made by running the plugin, which a
+cross-build can't). The suite's Windows installer and portable zip
+(enkerli-juce, `tools/make-windows`) take the CI build from `main`.
+
 ## The page belongs to the plugin, not to its window
 
 DPF's web view normally lives in the UI: close the window and the page goes,
