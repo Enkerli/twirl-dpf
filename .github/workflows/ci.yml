@@ -121,7 +121,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: twirl-macos
-          retention-days: 14
+          # main's builds feed enkerli-juce's installers, which its sync-installers
+          # refreshes every 20 days, so they stay long enough for that.
+          retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 14 }}
           path: mac-bundles/*.zip
 
   ipados:
