@@ -310,7 +310,7 @@ protected:
                 fEngineVolume.store(volume);
                 fEngineBpm.store(bpm);
                 fEngineWarmth.store(warmth);
-                fEnginePack.store(static_cast<uint8_t>(std::max(0, std::min(pack, 6))));
+                fEnginePack.store(static_cast<uint8_t>(pack == twirl::kClair ? pack : std::max(0, std::min(pack, 6))));   // Clair's pack plays MIDI in too
                 fEngineSound.store(sound != 0);
             }
         }

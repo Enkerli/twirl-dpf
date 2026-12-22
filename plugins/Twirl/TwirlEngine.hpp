@@ -10,12 +10,14 @@
  * Step 1: Paper's five voices, the delay, the volume and a compressor.
  * Step 2: the six other packs (Mallets, Felt, Steel, Kalimba, Chip,
  * Chimes); a voice a pack doesn't have is Paper's, as in the page. Step 3 (first, as Alex asked): the Drone and
- * Warmth's room (hiss, crackle, wow and flutter). Real-time safe: fixed
- * pools, no allocation, no locks.
+ * Warmth's room (hiss, crackle, wow and flutter). Step 4: the Clair pack (Clair.hpp, the electric piano
+ * the page inlines too). Real-time safe: fixed pools, no allocation, no locks (setSampleRate() aside).
  */
 
 #ifndef TWIRL_ENGINE_HPP_INCLUDED
 #define TWIRL_ENGINE_HPP_INCLUDED
+
+#include "clair/Clair.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -170,7 +172,7 @@ struct NoteSpec {
 
 enum : uint8_t { kPluck = 0, kBell, kBlip, kDrum, kShake };
 // The packs, in Twirl's PACK_ORDER (share codes store the index).
-enum : uint8_t { kPaper = 0, kMallets, kFelt, kSteel, kKalimba, kChip, kChimes, kMusicBox, kFoley };
+enum : uint8_t { kPaper = 0, kMallets, kFelt, kSteel, kKalimba, kChip, kChimes, kMusicBox, kFoley, kClair };
 
 /** Twirl's SHAKERS (its index.html, section 3): a few grains of noise through a bandpass
  *  (brighter higher up) and a highpass. Grains: when (s), loudness, a random spread (s).
@@ -257,6 +259,8 @@ public:
         fDelay.assign(sr);
         fDelayLp.set(Filter::Lowpass, 2400.0, 1.0, sr); // Web Audio's default Q (1 dB)
         roomSetup();
+        fClair.setSampleRate(sr, 32);
+        fClair.setPatch(clair::bank(clair::kClearwater));
         reset();
     }
 
@@ -268,6 +272,10 @@ public:
         fEnvelope = 0.0;
         fDrone.sounding = false;
         fMidiDrone.sounding = false;
+        fClair.panic();
+        fClairCount = 0;
+        for (double& f : fClairFree) f = 0;
+        fClairQuiet = 1 << 30;
     }
 
     void setVolume(const float v) noexcept { fVolumeTarget = std::max(0.0f, std::min(2.0f, v)); }
@@ -486,6 +494,14 @@ public:
             }
         }
 
+        // Clair's pack: its own stereo (its room included) into the dry bus, and some into the delay, as the page's.
+        if (clairChunk(cn))
+            for (uint32_t k = 0; k < cn; ++k)
+            {
+                fBusL[k] += 0.6 * fClairL[k]; fBusR[k] += 0.6 * fClairR[k];
+                fBusWet[k] += 0.3 * 0.5 * (fClairL[k] + fClairR[k]);
+            }
+
         for (uint32_t k = 0; k < cn; ++k)
         {
             const uint32_t i = c0 + k;
@@ -550,6 +566,78 @@ private:
 
     float fWarmth = 0.5f;
     double fBusL[256], fBusR[256], fBusWet[256], fTmp[256];
+
+    // ---- the Clair pack (Twirl's index.html, section 3a: CLAIR; keep the two alike) ----
+    // One Clair; each note on a member channel of its own (MPE), its exact pitch as its bend. Its events wait
+    // here, in samples from the next render's start: the note-on now, its note-off when it's let go.
+    struct ClairEvent { double at; uint8_t data[3]; float pan; bool on; };
+    static constexpr int kClairEvents = 1024;
+    clair::Synth fClair;
+    ClairEvent fClairEvents[kClairEvents];
+    int fClairCount = 0, fClairNext = 0;
+    double fClairFree[16] = {};       // when each channel is free again, in samples from now
+    int fClairQuiet = 1 << 30;        // samples since Clair last had a note (its room rings on a moment)
+    float fClairL[256], fClairR[256];
+
+    void clairEvent(const double at, const uint8_t a, const uint8_t b, const uint8_t c, const float pan = 0, const bool on = false) noexcept
+    {
+        if (fClairCount >= kClairEvents) return;
+        ClairEvent& e = fClairEvents[fClairCount++];
+        e.at = at; e.data[0] = a; e.data[1] = b; e.data[2] = c; e.pan = pan; e.on = on;
+    }
+
+    /** A Clair note, as the page's clairNote(): an octave up for the bell and the blip, held a while (× its ring). */
+    void clairNote(const NoteSpec& n, const int o) noexcept
+    {
+        static constexpr double kUp[3] = { 0, 12, 12 }, kHeld[3] = { 0.5, 1.4, 0.12 };
+        const double m = n.midi + kUp[n.voice];
+        const int key = std::max(0, std::min(127, static_cast<int>(std::lround(m))));
+        const double len = kHeld[n.voice] * ringNow() * fSr;
+        int ch = -1;
+        for (int k = 0; k < 15 && ch < 0; ++k) { const int x = 1 + (fClairNext + k) % 15; if (fClairFree[x] <= o) ch = x; }
+        if (ch < 0) { ch = 1; for (int x = 2; x < 16; ++x) if (fClairFree[x] < fClairFree[ch]) ch = x; }
+        fClairNext = ch % 15;
+        fClairFree[ch] = o + len + 0.05 * fSr;
+        const int bend = std::max(0, std::min(16383, static_cast<int>(std::lround(8192 + 8192 * (m - key) / 48))));
+        const int bright = std::max(0, std::min(127, static_cast<int>(std::lround(64 + 40 * n.nuance + 30 * std::max(0.0f, n.vel - 1.0f)))));
+        const int v = std::max(1, std::min(127, static_cast<int>(std::lround(127 * std::min(1.0f, n.vel)))));
+        clairEvent(o, static_cast<uint8_t>(0xE0 + ch), static_cast<uint8_t>(bend & 127), static_cast<uint8_t>(bend >> 7));
+        clairEvent(o, static_cast<uint8_t>(0xB0 + ch), 74, static_cast<uint8_t>(bright));
+        clairEvent(o, static_cast<uint8_t>(0x90 + ch), static_cast<uint8_t>(key), static_cast<uint8_t>(v), n.pan, true);
+        clairEvent(o + len, static_cast<uint8_t>(0x80 + ch), static_cast<uint8_t>(key), 64);
+    }
+
+    /** Clair's part of a chunk, into fClairL/R (false: nothing sounds, nothing written). */
+    bool clairChunk(const uint32_t cn) noexcept
+    {
+        bool due = false;
+        for (int k = 0; k < fClairCount; ++k) if (fClairEvents[k].at < cn) { due = true; break; }
+        if (due || fClair.anyLive()) fClairQuiet = 0;
+        const bool sounding = fClairQuiet < static_cast<int>(0.5 * fSr);
+        if (sounding)
+        {
+            // The events due in this chunk, in time order (same time: as they came), each at its sample.
+            uint32_t pos = 0;
+            for (;;)
+            {
+                int first = -1;
+                for (int k = 0; k < fClairCount; ++k)
+                    if (fClairEvents[k].at < cn && (first < 0 || fClairEvents[k].at < fClairEvents[first].at)) first = k;
+                if (first < 0) break;
+                const ClairEvent e = fClairEvents[first];
+                for (int k = first; k + 1 < fClairCount; ++k) fClairEvents[k] = fClairEvents[k + 1];
+                --fClairCount;
+                const uint32_t at = std::min<uint32_t>(cn, static_cast<uint32_t>(std::max(0.0, e.at)));
+                if (at > pos) { fClair.render(fClairL + pos, fClairR + pos, at - pos); pos = at; }
+                fClair.midi(e.data, 3, e.on ? e.pan : clair::kUnset, e.on ? 1.0 : clair::kUnset);
+            }
+            if (pos < cn) fClair.render(fClairL + pos, fClairR + pos, cn - pos);
+        }
+        for (int k = 0; k < fClairCount; ++k) fClairEvents[k].at -= cn;
+        for (double& f : fClairFree) f = std::max(0.0, f - cn);
+        fClairQuiet += static_cast<int>(cn);
+        return sounding;
+    }
 
     // ---- the Drone --------------------------------------------------------
     struct Drone {
@@ -850,6 +938,10 @@ private:
         const float pan = n.pan;
         switch (n.pack)
         {
+        case kClair:   // Clair's pluck, bell and blip; drums and the shaker are Paper's
+            if (n.voice > kBlip) return false;
+            clairNote(n, o);
+            return true;
         case kMallets:
             switch (n.voice)
             {

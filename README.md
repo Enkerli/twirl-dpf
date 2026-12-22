@@ -5,8 +5,8 @@ from the [MTILT Suite](https://github.com/Enkerli/mtilt-suite), as an **LV2,
 CLAP and VST3 plugin and a JACK standalone**, with no JUCE: built on
 [DPF](https://github.com/DISTRHO/DPF) (`develop`) and its web view. You
 draw in Twirl's own page; out of the plugin come **Twirl's sound** (stereo,
-made in the plugin from the page's notes, all seven sound packs, the Drone
-and Warmth), its notes as **MIDI** for the host's instruments (Surge XT, a
+made in the plugin from the page's notes, every sound pack, Clair's electric
+piano included (`plugins/Twirl/clair`), the Drone and Warmth), its notes as **MIDI** for the host's instruments (Surge XT, a
 drum machine, anything), or both (the default): the page's Out picker
 (Everything → Sound and room). Beside it, **Follow host
 transport** takes the host's tempo, plays while its transport plays and on
