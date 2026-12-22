@@ -120,7 +120,16 @@ endif()
 set(TWIRL_STANDALONE "")
 set(TWIRL_ICNS "")
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
-    set(TWIRL_STANDALONE STANDALONE_CONFIGURATIONS standalone "Twirl" "com.enkerli.twirl")
+    # The app loads the plugin by its CLAP id, which is DistrhoPluginInfo.h's
+    # (net.enkerli.twirl), not the bundle id: read from there so the two never
+    # part (with the bundle id here, the app found no plugin and its window
+    # stayed empty).
+    file(STRINGS "${TWIRL_SRC}/DistrhoPluginInfo.h" _clap_id_line REGEX "^#define DISTRHO_PLUGIN_CLAP_ID ")
+    string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" TWIRL_CLAP_ID "${_clap_id_line}")
+    if(NOT TWIRL_CLAP_ID)
+        message(FATAL_ERROR "DISTRHO_PLUGIN_CLAP_ID not found in ${TWIRL_SRC}/DistrhoPluginInfo.h")
+    endif()
+    set(TWIRL_STANDALONE STANDALONE_CONFIGURATIONS standalone "Twirl" "${TWIRL_CLAP_ID}")
     set(_icon_src "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets/AppIcon.appiconset/twirl-1024.png")
     set(_iconset "${CMAKE_CURRENT_BINARY_DIR}/Twirl.iconset")
     set(TWIRL_ICNS "${CMAKE_CURRENT_BINARY_DIR}/Twirl.icns")
