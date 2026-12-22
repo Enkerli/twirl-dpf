@@ -1,7 +1,7 @@
 # Twirl on Apple platforms: DPF's CLAP (the sound, parameters, state and MIDI,
 # without DPF's UI), a window of our own (TwirlGlue.cpp, TwirlPageApple.mm),
 # and clap-wrapper for the formats:
-#   macOS:  CLAP, VST3, AUv2 (and the AUv3, with -G Xcode)
+#   macOS:  CLAP, VST3, AUv2, and Twirl.app (and the AUv3, with -G Xcode)
 #   iPadOS: the AUv3, in an app that is also a standalone Twirl (-G Xcode)
 #
 #   cmake -S apple -B build-mac -G Xcode && cmake --build build-mac --config Release
@@ -47,6 +47,7 @@ else()
     include(FetchContent)
     FetchContent_Declare(clap-wrapper GIT_REPOSITORY https://github.com/free-audio/clap-wrapper GIT_TAG next)
     FetchContent_MakeAvailable(clap-wrapper)
+    set(TWIRL_CW_FETCHED TRUE)
 endif()
 
 # ── The page, built in ───────────────────────────────────────────────────────
@@ -64,6 +65,22 @@ set(TWIRL_PAGE "${MUSIC_SUITE}/apps/twirl/index.html")
 if(NOT EXISTS "${TWIRL_PAGE}")
     message(FATAL_ERROR "Twirl's page not found at ${TWIRL_PAGE}: set MTILT_SUITE (or -DMUSIC_SUITE=)")
 endif()
+# Twirl.app listens to MIDI in and passes it on to MIDI out (as the plugin
+# does in a DAW), so a port it plays to that comes back as an input (an IAC
+# bus, one port of a device) would loop. The suite's guard, shared with
+# Consort.app and GloriArp.app, drops what comes back from a port the app
+# plays to; it edits the fetched clap-wrapper only (a checkout beside this one
+# is left as it is).
+set(TWIRL_NO_FEEDBACK "${MUSIC_SUITE}/plugins/consort-dpf/apple/clap-wrapper-no-feedback.cmake")
+if(TWIRL_CW_FETCHED AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    if(EXISTS "${TWIRL_NO_FEEDBACK}")
+        execute_process(COMMAND "${CMAKE_COMMAND}" -DCW_SOURCE=${clap-wrapper_SOURCE_DIR}
+            -P "${TWIRL_NO_FEEDBACK}")
+    else()
+        message(WARNING "${TWIRL_NO_FEEDBACK} not found: Twirl.app may hear what it plays to a port that comes back as an input")
+    endif()
+endif()
+
 enkerli_dpf_embed_page(twirl "${TWIRL_PAGE}" TWIRL_PAGE_C)   # twirl_page_html[]
 enkerli_dpf_entry_source(twirl TWIRL_ENTRY)                  # exports clap_entry
 
@@ -94,6 +111,34 @@ else()
     endif()
 endif()
 
+# ── The Mac app: Twirl without a DAW ─────────────────────────────────────────
+# clap-wrapper's standalone (CoreAudio and CoreMIDI) around the same CLAP: a
+# window with the page, the sound on the Mac's output, MIDI in and out picked
+# in its Audio/MIDI settings, and the page's own clock (no host to follow).
+# Its icon is the iPad app's 1024 px one (Assets.xcassets), made into an .icns
+# here with macOS's own sips and iconutil, as Consort.app's is.
+set(TWIRL_STANDALONE "")
+set(TWIRL_ICNS "")
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(TWIRL_STANDALONE STANDALONE_CONFIGURATIONS standalone "Twirl" "com.enkerli.twirl")
+    set(_icon_src "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets/AppIcon.appiconset/twirl-1024.png")
+    set(_iconset "${CMAKE_CURRENT_BINARY_DIR}/Twirl.iconset")
+    set(TWIRL_ICNS "${CMAKE_CURRENT_BINARY_DIR}/Twirl.icns")
+    file(MAKE_DIRECTORY "${_iconset}")
+    foreach(_px 16 32 128 256 512)
+        math(EXPR _px2 "${_px} * 2")
+        execute_process(COMMAND sips -z ${_px} ${_px} "${_icon_src}"
+                        --out "${_iconset}/icon_${_px}x${_px}.png" OUTPUT_QUIET ERROR_QUIET)
+        execute_process(COMMAND sips -z ${_px2} ${_px2} "${_icon_src}"
+                        --out "${_iconset}/icon_${_px}x${_px}@2x.png" OUTPUT_QUIET ERROR_QUIET)
+    endforeach()
+    execute_process(COMMAND iconutil -c icns "${_iconset}" -o "${TWIRL_ICNS}" RESULT_VARIABLE _icns_failed)
+    if(_icns_failed OR NOT EXISTS "${TWIRL_ICNS}")
+        message(WARNING "Twirl.icns not made (sips or iconutil failed): the Mac app gets the default icon")
+        set(TWIRL_ICNS "")
+    endif()
+endif()
+
 make_clapfirst_plugins(
     TARGET_NAME twirl
     IMPL_TARGET twirl-impl
@@ -106,7 +151,20 @@ make_clapfirst_plugins(
     AUV2_MANUFACTURER_NAME "Enkerli"
     AUV2_MANUFACTURER_CODE "Enke"
     AUV2_SUBTYPE_CODE "Twrl"
-    AUV2_INSTRUMENT_TYPE "aumu")
+    AUV2_INSTRUMENT_TYPE "aumu"
+    STANDALONE_MACOS_ICON "${TWIRL_ICNS}"
+    STANDALONE_WINDOW_SIZE "1100x720"   # the page's own size (TwirlPageApple.hpp)
+    ${TWIRL_STANDALONE})
+
+# clap-wrapper copies the icon into the app as Resources/Icon.icns but leaves
+# CFBundleIconFile empty, so Finder would show a blank app: name the icon, then
+# sign the bundle again (ad hoc; the suite installer signs it properly).
+if(TARGET twirl_standalone AND TWIRL_ICNS)
+    add_custom_command(TARGET twirl_standalone POST_BUILD
+        COMMAND /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile Icon" "$<TARGET_BUNDLE_DIR:twirl_standalone>/Contents/Info.plist"
+        COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:twirl_standalone>"
+        VERBATIM)
+endif()
 
 # ── The iPad's app: holds the AUv3, and is a standalone Twirl ───────────────
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
