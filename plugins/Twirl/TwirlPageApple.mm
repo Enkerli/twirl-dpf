@@ -59,6 +59,128 @@ void onMainNow(void (^block)(void))
 }
 @end
 
+// ── Saving files (Keep, Save take, Download everything) ─────────────────────
+// The page saves through window.claude.use("downloads") where it has it, and
+// otherwise clicks an <a download> on a blob URL. WKWebView drops that click
+// without a word, so on Apple platforms the page gets a "downloads" of its own
+// (kSaveShim, below) that hands the file here: a Save dialog on the Mac, the
+// share sheet on the iPad, as Consort's page does (ConsortPageApple.mm).
+
+#if TARGET_OS_IPHONE
+/** The nearest view controller up the responder chain: an AUv3 can't use UIApplication. */
+static UIViewController* twirlHostController(UIView* view)
+{
+    for (UIResponder* r = view; r != nil; r = [r nextResponder])
+        if ([r isKindOfClass:[UIViewController class]])
+            return (UIViewController*)r;
+    return nil;
+}
+#endif
+
+@interface TwirlSaveHandler : NSObject <WKScriptMessageHandler>
+@property (nonatomic, weak) WKWebView* web;
+@end
+
+@implementation TwirlSaveHandler
+- (void)finish:(NSNumber*)saveId result:(NSString*)result
+{
+    WKWebView* const web = self.web;
+    if (web == nil)
+        return;
+    NSString* const js = [NSString stringWithFormat:@"window.__twirlSaveDone && __twirlSaveDone(%ld, '%@')",
+                                                    (long)saveId.integerValue, result];
+    [web evaluateJavaScript:js completionHandler:nil];
+}
+
+- (void)userContentController:(WKUserContentController*)controller didReceiveScriptMessage:(WKScriptMessage*)message
+{
+    (void)controller;
+    if (! [message.body isKindOfClass:[NSDictionary class]])
+        return;
+    NSDictionary* const body = (NSDictionary*)message.body;
+    NSNumber* const saveId = [body[@"id"] isKindOfClass:[NSNumber class]] ? body[@"id"] : @0;
+    NSString* name = [body[@"name"] isKindOfClass:[NSString class]] ? [body[@"name"] lastPathComponent] : nil;
+    if (name.length == 0 || [name isEqualToString:@"/"] || [name hasPrefix:@"."])
+        name = @"Twirl";
+    NSData* const data = [body[@"data"] isKindOfClass:[NSString class]]
+                       ? [[NSData alloc] initWithBase64EncodedString:body[@"data"] options:0] : nil;
+    if (data == nil)
+    {
+        [self finish:saveId result:@"failed"];
+        return;
+    }
+    WKWebView* const web = self.web;
+#if TARGET_OS_IPHONE
+    // Share sheets need a real file URL; the temporary folder is extension-safe.
+    NSURL* const url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:name]];
+    UIViewController* const host = web != nil ? twirlHostController(web) : nil;
+    if (host == nil || ! [data writeToURL:url atomically:YES])
+    {
+        [self finish:saveId result:@"failed"];
+        return;
+    }
+    UIActivityViewController* const sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ url ] applicationActivities:nil];
+    __weak TwirlSaveHandler* const weakSelf = self;
+    sheet.completionWithItemsHandler = ^(UIActivityType, BOOL completed, NSArray*, NSError*) {
+        [weakSelf finish:saveId result:completed ? @"saved" : @"declined"];
+    };
+    // The iPad presents it as a popover, which needs an anchor or UIKit throws.
+    if (UIPopoverPresentationController* const pop = sheet.popoverPresentationController)
+    {
+        pop.sourceView = web;
+        pop.sourceRect = CGRectMake(web.bounds.size.width / 2.0, web.bounds.size.height / 2.0, 1.0, 1.0);
+    }
+    [host presentViewController:sheet animated:YES completion:nil];
+#else
+    NSSavePanel* const panel = [NSSavePanel savePanel];
+    panel.nameFieldStringValue = name;
+    panel.canCreateDirectories = YES;
+    __weak TwirlSaveHandler* const weakSelf = self;
+    void (^done)(NSModalResponse) = ^(NSModalResponse r) {
+        if (r != NSModalResponseOK || panel.URL == nil)
+            [weakSelf finish:saveId result:@"declined"];
+        else
+            [weakSelf finish:saveId result:[data writeToURL:panel.URL atomically:YES] ? @"saved" : @"failed"];
+    };
+    if (NSWindow* const w = web.window)
+        [panel beginSheetModalForWindow:w completionHandler:done];
+    else
+        [panel beginWithCompletionHandler:done];
+#endif
+}
+@end
+
+// The page's "downloads", for its saveFile(): only where nothing else gave it
+// window.claude (the page uses it for downloads alone). save() reads the blob as
+// base64, hands it to TwirlSaveHandler and settles when the dialog closes:
+// rejected with code "declined" when cancelled, which the page shows as "Not saved".
+static const char* const kSaveShim = R"JS(
+(function () {
+  if (window.claude || !window.webkit || !webkit.messageHandlers.twirlSave) return;
+  var pending = {}, next = 1;
+  window.__twirlSaveDone = function (id, result) {
+    var p = pending[id]; if (!p) return; delete pending[id];
+    if (result === "saved") p.resolve(); else { var e = new Error(result); e.code = result; p.reject(e); }
+  };
+  var downloads = { save: function (o) {
+    return new Promise(function (resolve, reject) {
+      var blob = o && o.data instanceof Blob ? o.data : new Blob([o && o.data != null ? o.data : ""]);
+      var r = new FileReader();
+      r.onerror = function () { var e = new Error("failed"); e.code = "failed"; reject(e); };
+      r.onload = function () {
+        var s = String(r.result), id = next++;
+        pending[id] = { resolve: resolve, reject: reject };
+        webkit.messageHandlers.twirlSave.postMessage({ id: id, name: String((o && o.filename) || "Twirl"), data: s.slice(s.indexOf(",") + 1) });
+      };
+      r.readAsDataURL(blob);
+    });
+  } };
+  window.claude = { use: function (what) {
+    return what === "downloads" ? Promise.resolve(downloads) : Promise.reject(new Error(what + " isn't available here"));
+  } };
+})();
+)JS";
+
 std::string twirlAppGroupDir()
 {
 #if TARGET_OS_IPHONE && defined(TWIRL_APP_GROUP)
@@ -91,6 +213,7 @@ struct TwirlPage::Impl {
     Listener& listener;
     WKWebView* web = nil;
     TwirlPageBridge* bridge = nil;
+    TwirlSaveHandler* saver = nil;
     dispatch_source_t idle = nil;
     __weak TwirlNativeView* parent = nil;
     unsigned width = kWidth, height = kHeight;
@@ -119,8 +242,11 @@ struct TwirlPage::Impl {
             || [NSBundle.mainBundle.bundleIdentifier isEqualToString:@TWIRL_APP_BUNDLE_ID ".standalone"])
             js += "window.__twirlStandalone = true;";
 #endif
+        js += kSaveShim;
         NSString* const bridgeJS = [NSString stringWithUTF8String:(js + initialJS).c_str()];
         [config.userContentController addScriptMessageHandler:bridge name:@"twirl"];
+        saver = [TwirlSaveHandler new];
+        [config.userContentController addScriptMessageHandler:saver name:@"twirlSave"];
         [config.userContentController addUserScript:[[WKUserScript alloc] initWithSource:bridgeJS
                                                                            injectionTime:WKUserScriptInjectionTimeAtDocumentStart
                                                                         forMainFrameOnly:YES]];
@@ -131,6 +257,7 @@ struct TwirlPage::Impl {
             config.preferences.inactiveSchedulingPolicy = WKInactiveSchedulingPolicyNone;
 
         web = [[WKWebView alloc] initWithFrame:CGRectMake(0, 0, width, height) configuration:config];
+        saver.web = web;
         if (@available(macOS 13.3, iOS 16.4, *))
             web.inspectable = YES; // Safari's Develop menu, for debugging
 #if TARGET_OS_IPHONE
@@ -195,6 +322,7 @@ TwirlPage::~TwirlPage()
         if (impl->idle != nil)
             dispatch_source_cancel(impl->idle);
         [impl->web.configuration.userContentController removeScriptMessageHandlerForName:@"twirl"];
+        [impl->web.configuration.userContentController removeScriptMessageHandlerForName:@"twirlSave"];
         [impl->web removeFromSuperview];
         impl->web = nil;
         delete impl;

@@ -13,6 +13,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Which mtilt-suite branch gives Twirl's page, Clair (plugins/Twirl/clair) and the suite library
+# (plugins/Twirl/suite). A branch that waits on unmerged suite work can point here at that work's branch.
+env:
+  MTILT_REF: main
+
 jobs:
   linux:
     runs-on: ubuntu-latest
@@ -26,9 +31,19 @@ jobs:
           sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libx11-dev libxext-dev \
             libxrandr-dev libxcursor-dev libdbus-1-dev libjack-jackd2-dev libgtk-3-dev libwebkit2gtk-4.1-dev
       - name: Build
+        env:
+          TWIRL_URL: https://raw.githubusercontent.com/Enkerli/mtilt-suite/${{ env.MTILT_REF }}/apps/twirl/index.html
         run: make -j4
       - name: Test
         run: make test
+      - name: Clair is the suite's (plugins/Twirl/clair/Clair.hpp, a copy of packages/clair/cpp/Clair.hpp)
+        run: |
+          curl -fsSL -o suite-Clair.hpp "https://raw.githubusercontent.com/Enkerli/mtilt-suite/${MTILT_REF}/packages/clair/cpp/Clair.hpp"
+          cmp suite-Clair.hpp plugins/Twirl/clair/Clair.hpp || { echo "::error::plugins/Twirl/clair/Clair.hpp differs from mtilt-suite's packages/clair/cpp/Clair.hpp: copy it over"; exit 1; }
+      - name: The suite library is the suite's (plugins/Twirl/suite/SuiteLibrary.hpp, a copy of packages/library/native/SuiteLibrary.hpp)
+        run: |
+          curl -fsSL -o suite-SuiteLibrary.hpp "https://raw.githubusercontent.com/Enkerli/mtilt-suite/${MTILT_REF}/packages/library/native/SuiteLibrary.hpp"
+          cmp suite-SuiteLibrary.hpp plugins/Twirl/suite/SuiteLibrary.hpp || { echo "::error::plugins/Twirl/suite/SuiteLibrary.hpp differs from mtilt-suite's packages/library/native/SuiteLibrary.hpp: copy it over"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: twirl-linux
@@ -54,6 +69,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++-mingw-w64-x86-64-posix
       - name: Build
+        env:
+          TWIRL_URL: https://raw.githubusercontent.com/Enkerli/mtilt-suite/${{ env.MTILT_REF }}/apps/twirl/index.html
         run: make -j4
       - name: Check the builds
         run: |
@@ -89,6 +106,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Enkerli/mtilt-suite
+          ref: ${{ env.MTILT_REF }}
           path: music-suite
           # plugins/consort-dpf/apple: the guard that keeps Twirl.app from
           # hearing what it plays (clap-wrapper-no-feedback.cmake)
@@ -156,6 +174,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Enkerli/mtilt-suite
+          ref: ${{ env.MTILT_REF }}
           path: music-suite
           sparse-checkout: apps/twirl
       - name: Build (simulator, unsigned)

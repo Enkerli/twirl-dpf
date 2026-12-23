@@ -40,11 +40,11 @@ int main()
 {
     const int sr = 48000, block = 256;
     const char* const names[] = { "pluck", "bell", "blip", "drum", "shake" };
-    const char* const packs[] = { "paper", "mallets", "felt", "steel", "kalimba", "chip", "chimes", "musicbox", "foley" };
+    const char* const packs[] = { "paper", "mallets", "felt", "steel", "kalimba", "chip", "chimes", "musicbox", "foley", "clair" };
     int failures = 0;
     static Engine engine; // large (its delay line): not on the stack
 
-    for (int pack = 0; pack < 9; ++pack)
+    for (int pack = 0; pack < 10; ++pack)
     for (int voice = 0; voice < 5; ++voice)
     {
         engine.setSampleRate(sr);
@@ -166,7 +166,8 @@ int main()
     }
 
     // A busy sheet in the heaviest pack: Chimes (bells of five partials ringing
-    // The ground's tone (Twirl's layers): every pack's note goes through it.
+    // The ground's tone (Twirl's layers): every pack's note goes through it (but Clair's, which the page also
+    // leaves open: its own room comes after the voice, where a per-note filter can't go).
     // A C6 through a 300 Hz tone: all of it above the cutoff, so much quieter
     // and darker than open (energy, and sample-to-sample change for its highs),
     // and still sounding.

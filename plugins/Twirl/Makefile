@@ -11,6 +11,8 @@ UI_TYPE = webview
 include ../../dpf/Makefile.plugins.mk
 
 BUILD_CXX_FLAGS += -Wno-unused-parameter
+# C++17 for std::filesystem (TwirlKeep.hpp, suite/SuiteLibrary.hpp: where takes and the library live)
+BUILD_CXX_FLAGS += -std=gnu++17
 
 TARGETS += jack
 ifneq ($(WINDOWS),true)

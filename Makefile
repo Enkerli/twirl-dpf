@@ -60,11 +60,14 @@ clean:
 	rm -rf bin build
 
 # Twirl's engine, offline (tests/render_test.cpp): each voice sounds, doesn't
-# clip, dies away; WAVs in build/render/ for listening.
+# clip, dies away; WAVs in build/render/ for listening. Keep (tests/keep_test.cpp): the
+# page's take into Takes/Twirl and the library.
 test:
 	@mkdir -p build/render
 	$(CXX) -std=c++17 $(BASE_OPTS) -Wall -Wextra -o build/render_test tests/render_test.cpp
 	./build/render_test
+	$(CXX) -std=c++17 $(BASE_OPTS) -Wall -Wextra -o build/keep_test tests/keep_test.cpp
+	./build/keep_test
 
 # Note by note, dry, for comparing with the page's own voices
 # (music-suite: node apps/twirl/tools/compare-engine.mjs builds and runs it).
