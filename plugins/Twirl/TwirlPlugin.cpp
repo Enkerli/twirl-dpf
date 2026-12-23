@@ -374,6 +374,13 @@ protected:
 
     void uiAttach(const uintptr_t window, const unsigned width, const unsigned height) override
     {
+       #ifdef TWIRL_APPLE
+        // The page starts at activate(); a window opened before that (Twirl.app,
+        // whose window comes up before its audio, or never gets audio) starts it
+        // here, so the window never stays empty. Starting twice does nothing
+        // (TwirlPageApple.mm's start is once only, from any thread).
+        startPage();
+       #endif
         fPage.attach(window, width, height);
     }
 
