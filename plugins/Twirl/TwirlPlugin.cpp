@@ -60,6 +60,7 @@
 #include "DistrhoPluginUtils.hpp"
 #include "TwirlEngine.hpp"
 #include "TwirlFiles.hpp"
+#include "TwirlKeep.hpp"
 #include "TwirlPage.hpp"
 #include "TwirlParams.hpp"
 #include "TwirlShared.hpp"
@@ -336,6 +337,8 @@ protected:
             parseParams(value);
         else if (std::strcmp(key, "file") == 0)
             fFiles.write(value);
+        else if (std::strcmp(key, "keep") == 0)                 // Keep: the take into Music/MTILT/Takes and the library (TwirlKeep.hpp)
+            fPage.evaluate(twirl::keep::write(value).js());
     }
 
     // Every 10 ms: the host's time for the page, 20 times a second.
@@ -679,10 +682,10 @@ private:
         // file:///C:/…/resources/index.html: forward slashes, the drive's colon kept.
         path.replace('\\', '/');
         path.urlEncode();
-        fPage.start("file:///" + path + "/index.html", fFiles.initialJS());
+        fPage.start("file:///" + path + "/index.html", fFiles.initialJS() + "window.__twirlKeep=1;");
        #else
         path.urlEncode();
-        fPage.start("file://" + path + "/index.html", fFiles.initialJS());
+        fPage.start("file://" + path + "/index.html", fFiles.initialJS() + "window.__twirlKeep=1;");
        #endif
     }
 

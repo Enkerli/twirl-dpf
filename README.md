@@ -10,7 +10,7 @@ piano included (`plugins/Twirl/clair`), the Drone and Warmth), its notes as **MI
 drum machine, anything), or both (the default): the page's Out picker
 (Everything → Sound and room). Beside it, **Follow host
 transport** takes the host's tempo, plays while its transport plays and on
-its beats.
+its beats. **Keep** (↶) writes what you just played into `Music/MTILT/Takes/Twirl` and the suite library, where the Take Player finds it (`plugins/Twirl/TwirlKeep.hpp`; in a browser, Twirl hands over a .zip laid out the same way).
 
 **Twirl keeps playing with its window closed**, and its sheet, Out choice
 and Follow host transport are **saved with the host's project**. Twenty-nine of

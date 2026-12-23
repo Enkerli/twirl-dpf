@@ -40,6 +40,10 @@ jobs:
         run: |
           curl -fsSL -o suite-Clair.hpp "https://raw.githubusercontent.com/Enkerli/mtilt-suite/${MTILT_REF}/packages/clair/cpp/Clair.hpp"
           cmp suite-Clair.hpp plugins/Twirl/clair/Clair.hpp || { echo "::error::plugins/Twirl/clair/Clair.hpp differs from mtilt-suite's packages/clair/cpp/Clair.hpp: copy it over"; exit 1; }
+      - name: The suite library is the suite's (plugins/Twirl/suite/SuiteLibrary.hpp, a copy of packages/library/native/SuiteLibrary.hpp)
+        run: |
+          curl -fsSL -o suite-SuiteLibrary.hpp "https://raw.githubusercontent.com/Enkerli/mtilt-suite/${MTILT_REF}/packages/library/native/SuiteLibrary.hpp"
+          cmp suite-SuiteLibrary.hpp plugins/Twirl/suite/SuiteLibrary.hpp || { echo "::error::plugins/Twirl/suite/SuiteLibrary.hpp differs from mtilt-suite's packages/library/native/SuiteLibrary.hpp: copy it over"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: twirl-linux
