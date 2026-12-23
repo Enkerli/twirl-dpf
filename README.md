@@ -59,8 +59,8 @@ WebKitGTK. It runs in its own process over X11 (XWayland is fine; for
 On Apple platforms DPF makes the CLAP (sound, parameters, state, MIDI)
 without its UI, `apple/` adds a window showing Twirl's page in a WKWebView,
 and [clap-wrapper](https://github.com/free-audio/clap-wrapper) makes the
-formats: **CLAP, VST3 and AUv2** on macOS, and on the iPad **an app that holds
-Twirl's AUv3**. It needs Xcode and CMake 3.21+; clap-wrapper comes from a
+formats: **CLAP, VST3, AUv2 and Twirl.app** (a standalone, on the Mac's own
+audio and MIDI) on macOS, and on the iPad **an app that holds Twirl's AUv3**. It needs Xcode and CMake 3.21+; clap-wrapper comes from a
 checkout beside this one, else is fetched. The glue between DPF's CLAP and the
 window (`apple/TwirlGlue.cpp` says Twirl's page and size), the CLAP entry, the
 iPad app's scene delegate and the page embedding are
@@ -68,7 +68,7 @@ iPad app's scene delegate and the page embedding are
 and GloriArp build on.
 
 ```sh
-apple/build.sh                       # macOS, installed in ~/Library/Audio/Plug-Ins
+apple/build.sh                       # macOS, plug-ins installed in ~/Library/Audio/Plug-Ins; Twirl.app in build-mac/
 IOS_TEAM=XXXXXXXXXX IPAD="My iPad" apple/build.sh --ios   # signed, installed on the iPad
 ```
 

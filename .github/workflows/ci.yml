@@ -1,6 +1,6 @@
 # Twirl on DPF, checked the way music-suite checks Consort (consort-dpf.yml).
 # Linux: DPF's JACK, LV2, CLAP and VST3, then the engine's offline render test
-# (make test). macOS: apple/build.sh (CLAP, VST3, AUv2 through clap-wrapper),
+# (make test). macOS: apple/build.sh (CLAP, VST3, AUv2 and Twirl.app through clap-wrapper),
 # built only, and the same render test. iPadOS: the app with its AUv3, for the
 # simulator, unsigned. Windows: cross-built on Linux with MinGW (DPF's JACK
 # target as a standalone .exe on the system's audio, VST3 and CLAP, each with
@@ -108,7 +108,11 @@ jobs:
           repository: Enkerli/mtilt-suite
           ref: ${{ env.MTILT_REF }}
           path: music-suite
-          sparse-checkout: apps/twirl
+          # plugins/consort-dpf/apple: the guard that keeps Twirl.app from
+          # hearing what it plays (clap-wrapper-no-feedback.cmake)
+          sparse-checkout: |
+            apps/twirl
+            plugins/consort-dpf/apple
       - name: Build
         env:
           MUSIC_SUITE: ${{ github.workspace }}/music-suite
@@ -120,15 +124,31 @@ jobs:
         run: tail -n 80 build-mac/configure.log build-mac/build.log || true
       - name: Test
         run: make test
+      - name: The Mac app
+        run: |
+          set -euo pipefail
+          APP="$(find build-mac -maxdepth 3 -name Twirl.app -not -path '*/CMakeFiles/*' | head -1)"
+          test -n "$APP" || { echo "no Twirl.app in build-mac"; exit 1; }
+          echo "== $APP"
+          plutil -p "$APP/Contents/Info.plist" | grep -E '"(CFBundleIdentifier|CFBundleExecutable|CFBundleIconFile)"'
+          test -x "$APP/Contents/MacOS/Twirl"
+          test -f "$APP/Contents/Resources/Icon.icns"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$APP/Contents/Info.plist")" = Icon
+          codesign --verify --deep --strict "$APP"
+          # Twirl passes MIDI in on to MIDI out: the app must not hear a port it
+          # plays to (the guard shared with Consort.app and GloriArp.app)
+          grep -q "enkerli: no input from a port it plays to" \
+            build-mac/_deps/clap-wrapper-src/src/detail/standalone/macos/coremidi_backend.cpp
       # upload-artifact strips executable bits, so each bundle is zipped with
-      # ditto first (keeps modes, symlinks and the ad-hoc signature) and the
-      # zips unpack straight into ~/Library/Audio/Plug-Ins on a Mac.
+      # ditto first (keeps modes, symlinks and the ad-hoc signature). The
+      # plug-in zips unpack straight into ~/Library/Audio/Plug-Ins on a Mac,
+      # Twirl.app's into /Applications (enkerli-juce's make-pkg does both).
       - name: Zip Mac bundles
         run: |
           set -euo pipefail
           mkdir -p mac-bundles
           find build-mac -maxdepth 2 -not -path '*/CMakeFiles/*' \
-            \( -name '*.component' -o -name '*.vst3' -o -name '*.clap' \) -prune -print |
+            \( -name '*.component' -o -name '*.vst3' -o -name '*.clap' -o -name 'Twirl.app' \) -prune -print |
             while IFS= read -r b; do
               echo "== $b"
               ditto -c -k --keepParent "$b" "mac-bundles/$(basename "$b").zip"
