@@ -13,10 +13,10 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Which mtilt-suite branch gives Twirl's page and Clair (plugins/Twirl/clair). While the Clair pack waits in
-# mtilt-suite's sound/clair-native, this branch builds with that; set it back to main before merging.
+# Which mtilt-suite branch gives Twirl's page, Clair (plugins/Twirl/clair) and the suite library
+# (plugins/Twirl/suite). A branch that waits on unmerged suite work can point here at that work's branch.
 env:
-  MTILT_REF: sound/clair-native
+  MTILT_REF: main
 
 jobs:
   linux:
