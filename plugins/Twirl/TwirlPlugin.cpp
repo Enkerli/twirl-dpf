@@ -190,7 +190,7 @@ protected:
     const char* getMaker() const override { return "Enkerli"; }
     const char* getHomePage() const override { return "https://github.com/Enkerli/twirl-dpf"; }
     const char* getLicense() const override { return "CC0-1.0"; }
-    uint32_t getVersion() const override { return d_version(0, 1, 0); }
+    uint32_t getVersion() const override { return d_version(0, 2, 0); }
 
    /* --------------------------------------------------------------------------------------------------------
     * Parameters: the page's controls (TwirlParams.hpp) */
