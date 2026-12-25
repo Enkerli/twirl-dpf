@@ -318,4 +318,9 @@ and the LV2 in `jalv`: every event within 0.1 ms of Twirl's own timing, sent
 
 ## License
 
-CC0-1.0, like Twirl. DPF is ISC.
+Twirl's own code is public domain: CC0-1.0 ([LICENSE](LICENSE)), like the Twirl
+page. The plugins and app built from it also contain other people's code under
+its own licences: DPF and pugl (ISC), and on Mac and iPad clap-wrapper with the
+CLAP SDK, the VST3 SDK, Apple's AudioUnitSDK, RtAudio and RtMidi (MIT and
+Apache-2.0). The suite's installers carry their notices in a `LICENCES.txt`; the
+suite-wide overview is at <https://mtilt.ca/doc.html?p=licences>.
