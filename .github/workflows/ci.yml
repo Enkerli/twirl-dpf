@@ -13,6 +13,19 @@ on:
   pull_request:
   workflow_dispatch:
 
+# One build per branch and event (Dec 29): a newer push replaces a queued or
+# running build of its branch; on main it only replaces one still waiting.
+# A pull request from a branch of this repository builds no Mac job (the
+# branch's push builds the same commit and its checks show on the pull
+# request), and the iPadOS simulator build runs on main and hand-started runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Mac jobs: the repository variable MAC_RUNNER, when set, sends the Mac jobs of
+# pushes and hand-started runs to the self-hosted runner with that label (Alex's
+# Mac, mbam1); unset, or for pull requests, they run on GitHub's macos-latest.
+
 # Which mtilt-suite branch gives Twirl's page, Clair (plugins/Twirl/clair) and the suite library
 # (plugins/Twirl/suite). A branch that waits on unmerged suite work can point here at that work's branch.
 env:
@@ -97,7 +110,8 @@ jobs:
           path: bin/
 
   macos:
-    runs-on: macos-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ${{ vars.MAC_RUNNER != '' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && fromJSON(format('["self-hosted","macOS","ARM64","{0}"]', vars.MAC_RUNNER)) || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -165,7 +179,8 @@ jobs:
           path: mac-bundles/*.zip
 
   ipados:
-    runs-on: macos-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ vars.MAC_RUNNER != '' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && fromJSON(format('["self-hosted","macOS","ARM64","{0}"]', vars.MAC_RUNNER)) || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
         with:
